@@ -1,29 +1,11 @@
-YªçŠx³¬uç%j·Â+ar‰ì¶ë•ë_¢ºÞjË"‚v›•ëÚ®&›•ëÛÛœÝÐPÒHH	ÝšYÚXMK[[Øš[K\Ú[]ŒIÎÂ˜ÛÛœÝÒSHÉË‹ÉË	Ë‹Ú[™^š[	Ë	Ë‹Ø\˜ÜÜÉË	Ë‹Ø\šœÉË	Ë‹ÛX[šY™\ÝÙX›X[šY™\Ý	Ë	Ë‹Ü™XÝ\œÛÜËÝšYÚXWÛÙÛËœ™ÉË	Ë‹Ü™XÝ\œÛÜËÜÜ\ÚÝšYÚXKœ™ÉË	Ë‹Ü™XÝ\œÛÜËÚXÛÛ‹LNL‹œ™ÉË	Ë‹Ü™XÝ\œÛÜËÚXÛÛ‹MLL‹œ™É×NÂœÙ[‹˜Y]™[\Ý[™\Š	Ú[œÝ[	Ë]™[Oˆ]™[ØZ][[
-ØXÚ\Ë›Ü[ŠÐPÒJK[ŠØXÚHOˆØXÚK˜Y[
-ÒS
-JK[Š
-
-HOˆÙ[‹œÚÚ\ØZ][™Ê
-JJJNÂœÙ[‹˜Y]™[\Ý[™\Š	ØXÝ]˜]IË]™[Oˆ]™[ØZ][[
-ØXÚ\ËšÙ^\Ê
-K[ŠÙ^\ÈOˆ›ÛZ\ÙK˜[
-Ù^\Ë™š[\ŠÙ^HOˆÙ^HOOHÐPÒJK›X\
-Ù^HOˆØXÚ\Ë™[]JÙ^JJJJK[Š
-
-HOˆÙ[‹˜ÛY[Ë˜ÛZ[J
-JJJNÂœÙ[‹˜Y]™[\Ý[™\Š	Ù™]Ú	Ë]™[OˆÂˆYˆ
-]™[œ™\]Y\Ý›Y]ÙOOH	ÑÑU	È™]ÈT“
-]™[œ™\]Y\Ý\›
-K›ÜšYÚ[ˆOOHÙ[‹›ØØ][Û‹›ÜšYÚ[ŠH™]\›ŽÂˆ]™[œ™\ÜÛ™Ú]
-ØXÚ\Ë›X]Ú
-]™[œ™\]Y\Ý
-K[ŠØXÚYOˆØXÚY™]Ú
-]™[œ™\]Y\Ý
-K[Š™\ÜÛœÙHOˆÂˆYˆ
-™\ÜÛœÙK›ÚÊHÈÛÛœÝÛÜHH™\ÜÛœÙK˜ÛÛ™J
-NÈØXÚ\Ë›Ü[ŠÐPÒJK[ŠØXÚHOˆØXÚKœ]
-]™[œ™\]Y\ÝÛÜJJNÈBˆ™]\›ˆ™\ÜÛœÙNÂˆJK˜Ø]Ú
-
-
-HOˆØXÚ\Ë›X]Ú
-	Ë‹Ú[™^š[	ÊJJJNÂŸJNÂ
+const CACHE = 'vigia4i-mobile-shell-v1';
+const SHELL = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './recursos/vigia_logo.png', './recursos/splash_vigia.png', './recursos/icon-192.png', './recursos/icon-512.png'];
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+    if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); }
+    return response;
+  }).catch(() => caches.match('./index.html'))));
+});

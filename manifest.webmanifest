@@ -1,1 +1,17 @@
-YªçŠx³¬uç%j·Â+ar‰ì¶ë•ë_¢ºŞjË"‚v›•ëÚ®&›•ëÂˆšYˆ‹‹È‹ˆ›˜[YHˆ•šYÒPMH0­È\Ú\İ[˜ÚXHšX[‹ˆœÚÜÛ˜[YHˆ•šYÒPMH‹ˆ™\ØÜš\[Ûˆˆ\Ú\İ[˜ÚXHHÙYİ\šYYšX[pìİš[ˆ‹ˆ›[™Èˆ™\ËTH‹ˆœİ\İ\›ˆ‹‹È‹ˆœØÛÜHˆ‹‹È‹ˆ™\Ü^Hˆœİ[™[Û™H‹ˆ›ÜšY[][ÛˆˆœÜ˜Z]‹ˆ˜˜XÚÙÜ›İ[™ØÛÛÜˆˆˆÌŒN˜ˆ‹ˆ[YWØÛÛÜˆˆˆÌŒN˜ˆ‹ˆšXÛÛœÈˆÂˆÈœÜ˜Èˆœ™Xİ\œÛÜËÚXÛÛ‹LNL‹œ™È‹œÚ^™\ÈˆŒNLNLˆ‹\Hˆš[XYÙKÜ™È‹œ\œÜÙHˆ˜[HX\ÚØX›HŸKˆÈœÜ˜Èˆœ™Xİ\œÛÜËÚXÛÛ‹MLL‹œ™È‹œÚ^™\ÈˆLLLLˆ‹\Hˆš[XYÙKÜ™È‹œ\œÜÙHˆ˜[HX\ÚØX›HŸBˆBŸB
+{
+  "id": "./",
+  "name": "VigIA4I Â· Asistencia vial",
+  "short_name": "VigIA4I",
+  "description": "Asistencia y seguridad vial mÃ³vil.",
+  "lang": "es-PE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06182b",
+  "theme_color": "#06182b",
+  "icons": [
+    {"src": "recursos/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "recursos/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

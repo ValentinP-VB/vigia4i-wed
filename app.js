@@ -1,287 +1,319 @@
-YªçŠx³¬uç%j·Â+ar‰ì¶ë•ë_¢ºŞjË"‚v›•ëÚ®&›•ëÛÛœİ	H
-Y
-HOˆØİ[Y[™Ù][[Y[RY
-Y
-NÂ˜ÛÛœİÑVHH	İšYÚXMK›[Øš[KŒIÎÂ˜ÛÛœİ[š]X[H”ÓÓ‹œ\œÙJØØ[İÜ˜YÙK™Ù]][JÑVJH	ŞßIÊNÂ˜ÛÛœİİ]HHÂˆ‹‹š[š]X[ˆ[›š[™Îˆ˜[ÙKˆšY[Ôİ™X[Nˆ[ˆZXÔİ™X[Nˆ[ˆØ]Ú\ˆ[ˆ[™X\šÙ\ˆ[ˆ˜Yˆˆ\İœ˜[YNˆˆÛÜÙYÚ[˜ÙNˆˆX]Û”Ú[˜ÙNˆˆ\İ[\ˆˆ™XÛÙÛš][Ûˆ[ˆÜYXÚ\ØX›Yˆ˜[ÙKˆ]™[Îˆ×KŸNÂ‚™[˜İ[ÛˆØ]™J
-HÂˆØØ[İÜ˜YÙKœÙ]][JÑVK”ÓÓ‹œİš[™ÚYJØØ[Y\˜Nˆİ]K˜Ø[Y\˜KZXÜ›ÜÛ™Nˆİ]K›ZXÜ›ÜÛ™Kˆš]™\ˆ	
-	Ùš]™\“˜[YIÊK˜[YKš[J
-KÛ™Nˆ	
-	ØÛÛXİÛ™IÊK˜[YKš[J
-_JJNÂŸB‚™[˜İ[ÛˆÙ]İ
-
-HÂˆ	
-	ÛØYİ	ÊK^ÛÛ[H	ÜIXÂˆÛÛœİ›ØYHØİ[Y[œ]Y\TÙ[XİÜŠ	Ëœ›ØY	ÊNÂˆÛÛœİ]˜Z[X›HHX]›X^
-›ØY˜ÛY[ÚYHŒŠNÂˆ	
-	Ü›ÙÜ™\ÜÉÊKœİ[KÚYH	Ø]˜Z[X›H
-ˆÈL\Âˆ	
-	ØØ\‰ÊKœİ[K›YH	ÌÌH
-È]˜Z[X›H
-ˆÈL\ÂŸB‚™[˜İ[Ûˆİ\Ü\Ú
+const $ = (id) => document.getElementById(id);
+const KEY = 'vigia4i.mobile.v1';
+const initial = JSON.parse(localStorage.getItem(KEY) || '{}');
+const state = {
+  ...initial,
+  running: false,
+  videoStream: null,
+  micStream: null,
+  watcher: null,
+  landmarker: null,
+  raf: 0,
+  lastFrame: 0,
+  closedSince: 0,
+  yawnSince: 0,
+  lastAlert: 0,
+  recognition: null,
+  speechDisabled: false,
+  events: [],
+};
 
-HÂˆÛÛœİİ\YH\™›Ü›X[˜ÙK››İÊ
-NÂˆ[˜İ[ÛˆXÚÊ›İÊHÂˆÛÛœİHX]›Z[ŠLX]œ›İ[™
+function save() {
+  localStorage.setItem(KEY, JSON.stringify({camera: state.camera, microphone: state.microphone,
+    driver: $('driverName').value.trim(), phone: $('contactPhone').value.trim()}));
+}
 
-›İÈHİ\Y
-HÈMÊJNÂˆÙ]İ
-
-NÂˆYˆ
-L
-H™\]Y\İ[š[X][Û‘œ˜[YJXÚÊNÂˆ[ÙHÙ][Y[İ]
-[\\MŒ
-NÂˆBˆ™\]Y\İ[š[X][Û‘œ˜[YJXÚÊNÂŸB‚™[˜İ[Ûˆ[\\
+function setPct(p) {
+  $('loadPct').textContent = `${p}%`;
+  const road = document.querySelector('.road');
+  const available = Math.max(0, road.clientWidth - 62);
+  $('progress').style.width = `${available * p / 100}px`;
+  $('car').style.left = `${31 + available * p / 100}px`;
+}
 
-HÂˆ	
-	ÜÜ\Ú	ÊK˜Û\ÜÓ\İ˜Y
-	Ù˜YIÊNÂˆÙ][Y[İ]
+function startSplash() {
+  const started = performance.now();
+  function tick(now) {
+    const p = Math.min(100, Math.round((now - started) / 17));
+    setPct(p);
+    if (p < 100) requestAnimationFrame(tick);
+    else setTimeout(enterApp, 160);
+  }
+  requestAnimationFrame(tick);
+}
 
+function enterApp() {
+  $('splash').classList.add('fade');
+  setTimeout(() => $('splash').remove(), 350);
+  $('app').classList.remove('hidden');
+  $('driverName').value = state.driver || '';
+  $('contactPhone').value = state.phone || '';
+  updatePermissionSummary();
+  if (state.camera === undefined || state.microphone === undefined) $('permissionDialog').showModal();
+}
 
-HOˆ	
-	ÜÜ\Ú	ÊKœ™[[İ™J
-KÍL
-NÂˆ	
-	Ø\	ÊK˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂˆ	
-	Ùš]™\“˜[YIÊK˜[YHHİ]K™š]™\ˆ	ÉÎÂˆ	
-	ØÛÛXİÛ™IÊK˜[YHHİ]KœÛ™H	ÉÎÂˆ\]T\›Z\ÜÚ[Û”İ[[X\J
-NÂˆYˆ
-İ]K˜Ø[Y\˜HOOH[™Yš[™Yİ]K›ZXÜ›ÜÛ™HOOH[™Yš[™Y
-H	
-	Ü\›Z\ÜÚ[Û‘X[ÙÉÊKœÚİÓ[Ù[
+function updatePermissionSummary() {
+  const label = (value) => value === true ? 'Autorizado' : value === false ? 'No autorizado' : 'Pendiente';
+  $('permissionSummary').textContent = `CÃ¡mara: ${label(state.camera)} Â· MicrÃ³fono: ${label(state.microphone)} Â· UbicaciÃ³n: se solicitarÃ¡ al iniciar.`;
+  $('micState').textContent = state.microphone === true ? 'Autorizado' : state.microphone === false ? 'Desactivado' : 'Pendiente';
+}
 
-NÂŸB‚™[˜İ[Ûˆ\]T\›Z\ÜÚ[Û”İ[[X\J
-HÂˆÛÛœİX™[H
-˜[YJHOˆ˜[YHOOHYHÈ	Ğ]]Üš^˜YÉÈˆ˜[YHOOH˜[ÙHÈ	Ó›È]]Üš^˜YÉÈˆ	Ô[™Y[IÎÂˆ	
-	Ü\›Z\ÜÚ[Û”İ[[X\IÊK^ÛÛ[Hğè[X\˜Nˆ	ÛX™[
-İ]K˜Ø[Y\˜J_H0­ÈZXÜ°ìÙ›Û›Îˆ	ÛX™[
-İ]K›ZXÜ›ÜÛ™J_H0­ÈXšXØXÚpìÛˆÙHÛÛXÚ]\°èH[[šXÚX\‹˜Âˆ	
-	ÛZXÔİ]IÊK^ÛÛ[Hİ]K›ZXÜ›ÜÛ™HOOHYHÈ	Ğ]]Üš^˜YÉÈˆİ]K›ZXÜ›ÜÛ™HOOH˜[ÙHÈ	Ñ\ØXİ]˜YÉÈˆ	Ô[™Y[IÎÂŸB‚˜\Ş[˜È[˜İ[Ûˆ\ÚÓYYXJÚ[™
-HÂˆYˆ
-[˜]šYØ]Ü‹›YYXQ]šXÙ\ÏË™Ù]\Ù\“YYXJH›İÈ™]È\œ›ÜŠ	Ñ\İH˜]™YØYÜˆ›È\›Z]H\Ø\ˆğè[X\˜HÈZXÜ°ìÙ›Û›È\]pëKˆXœ™HH\\ÙH[˜H\™XØÚpìÛˆË‰ÊNÂˆÛÛœİİ™X[HH]ØZ]˜]šYØ]Ü‹›YYXQ]šXÙ\Ë™Ù]\Ù\“YYXJÚ[™OOH	ØØ[Y\˜IÈÈİšY[ÎˆÙ˜XÚ[™Ó[ÙNˆ	İ\Ù\‰ßK]Y[Îˆ˜[Ù_HˆØ]Y[ÎˆYKšY[Îˆ˜[Ù_JNÂˆİ™X[K™Ù]˜XÚÜÊ
-K™›Ü‘XXÚ
-˜XÚÈOˆ˜XÚËœİÜ
+async function askMedia(kind) {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este navegador no permite usar cÃ¡mara o micrÃ³fono aquÃ­. Abre la app desde una direcciÃ³n HTTPS.');
+  const stream = await navigator.mediaDevices.getUserMedia(kind === 'camera' ? {video: {facingMode: 'user'}, audio: false} : {audio: true, video: false});
+  stream.getTracks().forEach(track => track.stop());
+}
 
-JNÂŸB‚˜\Ş[˜È[˜İ[Ûˆ]]Üš^™TÙ[œÛÜœÊ
-HÂˆ	
-	Ø[İÔÙ[œÛÜœĞ‰ÊK™\ØX›YHYNÂˆ	
-	Ø[İÔÙ[œÛÜœĞ‰ÊK^ÛÛ[H	ÔÛÛXÚ][™È\›Z\ÛÜø )‰ÎÂˆ›Üˆ
-ÛÛœİÚ[™ÙˆÉØØ[Y\˜IË	ÛZXÜ›ÜÛ™I×JHÂˆHÂˆ]ØZ]\ÚÓYYXJÚ[™
-NÂˆİ]VÚÚ[™HHYNÂˆHØ]Ú
-\œ›ÜŠHÂˆİ]VÚÚ[™HH˜[ÙNÂˆÛÛœÛÛKš[™›Ê\›Z\ÛÈ	ÚÚ[™H›ÈÛÛ˜ÙYYÎ˜\œ›Ü‹›˜[YH\œ›Ü‹›Y\ÜØYÙJNÂˆBˆØ]™J
-NÂˆBˆ	
-	Ü\›Z\ÜÚ[Û‘X[ÙÉÊK˜ÛÜÙJ
-NÂˆ	
-	Ø[İÔÙ[œÛÜœĞ‰ÊK™\ØX›YH˜[ÙNÂˆ	
-	Ø[İÔÙ[œÛÜœĞ‰ÊK^ÛÛ[H	Ğ]]Üš^˜\ˆÙ[œÛÜ™\ÉÎÂˆ\]T\›Z\ÜÚ[Û”İ[[X\J
-NÂŸB‚™[˜İ[ÛˆÚÚ\Ù[œÛÜœÊ
-HÂˆİ]K˜Ø[Y\˜HH˜[ÙNÂˆİ]K›ZXÜ›ÜÛ™HH˜[ÙNÂˆØ]™J
-NÂˆ	
-	Ü\›Z\ÜÚ[Û‘X[ÙÉÊK˜ÛÜÙJ
-NÂˆ\]T\›Z\ÜÚ[Û”İ[[X\J
-NÂŸB‚™[˜İ[ÛˆÙÑ]™[
-Y\ÜØYÙK]™[H	Ú[™›ÉÊHÂˆÛÛœİ][HHØ]ˆ™]È]J
-KÓØØ[U[YTİš[™Ê	Ù\ËTIËÚİ\ˆ	Ì‹YYÚ]	ËZ[]Nˆ	Ì‹YYÚ]	ËÙXÛÛ™ˆ	Ì‹YYÚ]	ßJKY\ÜØYÙK]™[NÂˆİ]K™]™[Ë[œÚY
-][JNÂˆÛÛœİHHØİ[Y[˜Ü™X]Q[[Y[
-	ÛIÊNÂˆK^ÛÛ[H	Ú][K˜]H0­È	ÛY\ÜØYÙ_XÂˆ	
-	Ù]™[\İ	ÊKœ™\[™
-JNÂŸB‚™[˜İ[ÛˆÚİĞ[\
-^]™[H	ØØ]][Û‰ÊHÂˆÛÛœİ›ŞH	
-	Ø[\›Ş	ÊNÂˆ›Ş^ÛÛ[H^Âˆ›Ş˜Û\ÜÓ˜[YHH[\X›Ş	Û]™[XÂˆ	
-	Üİ]\Ñİ	ÊK˜Û\ÜÓ˜[YHHİ]\ËYİ	Û]™[OOH	ØÜš]XØ[	ÈÈ	İØ\›š[™ÉÈˆ	ØXİ]™IßXÂˆYˆ
-˜]šYØ]Ü‹šXœ˜]JH˜]šYØ]Ü‹šXœ˜]J]™[OOH	ØÜš]XØ[	ÈÈÌŒŒLŒŒŒLŒÌŒHˆÌNNJNÂˆYˆ
-	ÜÜYXÚŞ[\Ú\ÉÈ[ˆÚ[™İÈ	‰ˆYØİ[Y[šY[ˆ	‰ˆ\İ]Kœ™XÛÙÛš][ÛŠHÂˆÛÛœİ]\˜[˜ÙHH™]ÈÜYXÚŞ[\Ú\Õ]\˜[˜ÙJ^
-NÂˆ]\˜[˜ÙK›[™ÈH	Ù\ËTIÎÂˆÜYXÚŞ[\Ú\Ë˜Ø[˜Ù[
+async function authorizeSensors() {
+  $('allowSensorsBtn').disabled = true;
+  $('allowSensorsBtn').textContent = 'Solicitando permisosâ€¦';
+  for (const kind of ['camera', 'microphone']) {
+    try {
+      await askMedia(kind);
+      state[kind] = true;
+    } catch (error) {
+      state[kind] = false;
+      console.info(`Permiso ${kind} no concedido:`, error.name || error.message);
+    }
+    save();
+  }
+  $('permissionDialog').close();
+  $('allowSensorsBtn').disabled = false;
+  $('allowSensorsBtn').textContent = 'Autorizar sensores';
+  updatePermissionSummary();
+}
 
-NÂˆÜYXÚŞ[\Ú\ËœÜXZÊ]\˜[˜ÙJNÂˆBˆÙÑ]™[
-^]™[
-NÂˆİ]K›\İ[\H]K››İÊ
-NÂŸB‚™[˜İ[Ûˆ^YT˜][ÊÚ[ËK‹ËKŠHÂˆÛÛœİ\İ[˜ÙHH
-JHOˆX]š\İ
-Ú[ÖÜKHÚ[ÖÜWKÚ[ÖÜKHHÚ[ÖÜWKJNÂˆÛÛœİÚYH\İ[˜ÙJKŠNÂˆ™]\›ˆÚYÈ
-\İ[˜ÙJË
-H
-È\İ[˜ÙJKŠJHÈ
-ˆ
-ˆÚY
-HˆNÂŸB‚˜\Ş[˜È[˜İ[ÛˆØY˜XÙS[Ù[
+function skipSensors() {
+  state.camera = false;
+  state.microphone = false;
+  save();
+  $('permissionDialog').close();
+  updatePermissionSummary();
+}
 
-HÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ñ\ØØ\™Ø[™È[˜[^˜YÜˆ˜XÚX[8 )‰ÎÂˆÛÛœİš\Ú[ÛˆH]ØZ][\Ü
-	ÚÎ‹ËØÙ‹šœÙ[]œ‹›™]ÛœKĞYYX\\Kİ\ÚÜË]š\Ú[Û]\İ	ÊNÂˆÛÛœİš[\ÈH]ØZ]š\Ú[Û‹‘š[\Ù]™\ÛÛ™\‹™›Ü•š\Ú[Û•\ÚÜÊ	ÚÎ‹ËØÙ‹šœÙ[]œ‹›™]ÛœKĞYYX\\Kİ\ÚÜË]š\Ú[Û]\İİØ\ÛIÊNÂˆİ]K›[™X\šÙ\ˆH]ØZ]š\Ú[Û‹‘˜XÙS[™X\šÙ\‹˜Ü™X]Qœ›ÛSÜ[ÛœÊš[\ËÂˆ˜\ÙSÜ[ÛœÎˆÛ[Ù[\ÜÙ]]ˆ	ÚÎ‹ËÜİÜ˜YÙK™ÛÛÙÛX\\Ë˜ÛÛKÛYYX\\K[[Ù[ËÙ˜XÙWÛ[™X\šÙ\‹Ù˜XÙWÛ[™X\šÙ\‹Ù›Ø]M‹ÌKÙ˜XÙWÛ[™X\šÙ\‹\ÚÉË[YØ]Nˆ	ÑÔIßKˆ[›š[™Ó[ÙNˆ	Õ’QSÉË[Q˜XÙ\ÎˆKZ[‘˜XÙQ]Xİ[ÛÛÛ™šY[˜ÙNˆKZ[•˜XÚÚ[™ĞÛÛ™šY[˜ÙNˆKˆJNÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ğ[˜[^˜YÜˆ˜XÚX[Xİ]›ÉÎÂŸB‚™[˜İ[Ûˆ[˜[^™Qœ˜[YJ›İÊHÂˆYˆ
-\İ]Kœ[›š[™ÊH™]\›ÂˆYˆ
-İ]K›[™X\šÙ\ˆ	‰ˆ	
-	İšY[ÉÊKœ™XYTİ]HHˆ	‰ˆ›İÈHİ]K›\İœ˜[YHˆLŒ
-HÂˆİ]K›\İœ˜[YHH›İÎÂˆHÂˆÛÛœİ™\İ[Hİ]K›[™X\šÙ\‹™]Xİ›Ü•šY[Ê	
-	İšY[ÉÊK›İÊNÂˆÛÛœİÚ[ÈH™\İ[™˜XÙS[™X\šÜÏË–ÌNÂˆYˆ
-Ú[ÏË›[™İˆŒÊHÂˆÛÛœİYH^YT˜][ÊÚ[ËÌËLÌËMŒMMNMLÊNÂˆÛÛœİšYÚH^YT˜][ÊÚ[ËÍŒ‹ŒËÎKÎÎËÍÌÊNÂˆÛÛœİX\ˆH
-Y
-ÈšYÚ
-HÈÂˆ	
-	ÙX\•˜[YIÊK^ÛÛ[HPTˆ	ÙX\‹Ñš^Y
-Š_XÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[HX\ˆŒŒÈÈ	ÓÚ›ÜÈÙ\œ˜YÜÉÈˆ	Ô›Üİ›È]XİYÉÎÂˆYˆ
-X\ˆŒŒÊHÂˆİ]K˜ÛÜÙYÚ[˜ÙHH›İÎÂˆYˆ
-›İÈHİ]K˜ÛÜÙYÚ[˜ÙHˆN	‰ˆ]K››İÊ
-HHİ]K›\İ[\ˆML
-HÚİĞ[\
-	Ğ][˜ÚpìÛˆX[0ê[ˆÜÈÚ›ÜÈXšY\ÜÈH][H[ˆ[ˆYØ\ˆÙYİ\›ÈÚHÚY[\ÈİYpì[Ë‰Ë	ØÜš]XØ[	ÊNÂˆH[ÙHİ]K˜ÛÜÙYÚ[˜ÙHHÂˆÛÛœİ[İ]ÚYHX]š\İ
-Ú[ÖÌÌKHÚ[ÖÍÎKÚ[ÖÌÌKHHÚ[ÖÍÎKJNÂˆÛÛœİ[İ]Ü[ˆH[İ]ÚYÈX]š\İ
-Ú[ÖÌL×KHÚ[ÖÌMKÚ[ÖÌL×KHHÚ[ÖÌMKJHÈ[İ]ÚYˆÂˆYˆ
-[İ]Ü[ˆˆ
-HÂˆİ]KX]Û”Ú[˜ÙHH›İÎÂˆYˆ
-›İÈHİ]KX]Û”Ú[˜ÙHˆM	‰ˆ]K››İÊ
-HHİ]K›\İ[\ˆML
-HÚİĞ[\
-	ÔÜÚX›H›Üİ^›È]XİYËˆ^ˆ[˜H]\ØHÚH›İ\ÈØ[œØ[˜Ú[Ë‰Ë	ØØ]][Û‰ÊNÂˆH[ÙHİ]KX]Û”Ú[˜ÙHHÂˆH[ÙHÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	ĞXğê\˜Ø]HHÙ[˜H[›Üİ›ÉÎÂˆ	
-	ÙX\•˜[YIÊK^ÛÛ[H	ÑPTˆ8 %	ÎÂˆBˆHØ]Ú
-\œ›ÜŠHÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ó›ÈÙHYÈ[˜[^˜\ˆ[İXY›ÉÎÂˆÛÛœÛÛKØ\›Š\œ›ÜŠNÂˆBˆBˆİ]Kœ˜YˆH™\]Y\İ[š[X][Û‘œ˜[YJ[˜[^™Qœ˜[YJNÂŸB‚™[˜İ[Ûˆİ\ÜYXÚ™XÛÙÛš][ÛŠ
-HÂˆÛÛœİÜYXÚHÚ[™İË”ÜYXÚ™XÛÙÛš][ÛˆÚ[™İËÙXšÚ]ÜYXÚ™XÛÙÛš][ÛÂˆYˆ
-TÜYXÚİ]K›ZXÜ›ÜÛ™HOOHYJHÂˆ	
-	ÛZXÔİ]IÊK^ÛÛ[Hİ]K›ZXÜ›ÜÛ™HÈ	Õ›Şˆ›ÈÛÛ\]X›IÈˆ	Ñ\ØXİ]˜YÉÎÂˆ™]\›ÂˆBˆHÂˆÛÛœİ™XÛÙÛš][ÛˆH™]ÈÜYXÚ
+function logEvent(message, level = 'info') {
+  const item = {at: new Date().toLocaleTimeString('es-PE', {hour: '2-digit', minute: '2-digit', second: '2-digit'}), message, level};
+  state.events.unshift(item);
+  const li = document.createElement('li');
+  li.textContent = `${item.at} Â· ${message}`;
+  $('eventList').prepend(li);
+}
 
-NÂˆ™XÛÙÛš][Û‹›[™ÈH	Ù\ËTIÎÂˆ™XÛÙÛš][Û‹˜ÛÛ[[İ\ÈHYNÂˆ™XÛÙÛš][Û‹š[\š[T™\İ[ÈH˜[ÙNÂˆ™XÛÙÛš][Û‹›Ûœ™\İ[H]™[OˆÂˆÛÛœİ^H]™[œ™\İ[ÖÙ]™[œ™\İ[Ë›[™İHWVÌK˜[œØÜš\ÓİÙ\Ø\ÙJ
-NÂˆYˆ
-×Š]^[[ß^]Y_ÛØÛÜœ›ÊW‹Ë\İ
-^
-H	‰ˆ]K››İÊ
-HHİ]K›\İ[\ˆML
-HÂˆÚİĞ[\
-	ÔÙH]Xİ0ìÈ[˜HÜÚX›HÛÛXÚ]YH]^[[ËˆÛÛ™š\›XHHÚ]XXÚpìÛˆHYH\Ş[Ë‰Ë	ØÜš]XØ[	ÊNÂˆBˆNÂˆ™XÛÙÛš][Û‹›Û™\œ›ÜˆH]™[OˆÂˆ	
-	ÛZXÔİ]IÊK^ÛÛ[H›Şˆ	Ù]™[™\œ›ÜŸXÂˆYˆ
-ÉÛ›İX[İÙY	Ë	ÜÙ\šXÙK[›İX[İÙY	Ë	Ø]Y[ËXØ\\™I×Kš[˜ÛY\Ê]™[™\œ›ÜŠJHİ]KœÜYXÚ\ØX›YHYNÂˆNÂˆ™XÛÙÛš][Û‹›Û™[™H
+function showAlert(text, level = 'caution') {
+  const box = $('alertBox');
+  box.textContent = text;
+  box.className = `alert-box ${level}`;
+  $('statusDot').className = `status-dot ${level === 'critical' ? 'warning' : 'active'}`;
+  if (navigator.vibrate) navigator.vibrate(level === 'critical' ? [220, 120, 220, 120, 320] : [180, 80, 180]);
+  if ('speechSynthesis' in window && !document.hidden && !state.recognition) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'es-PE';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance);
+  }
+  logEvent(text, level);
+  state.lastAlert = Date.now();
+}
 
-HOˆÈYˆ
-İ]Kœ[›š[™È	‰ˆ\İ]KœÜYXÚ\ØX›Y
-HÈHÈ™XÛÙÛš][Û‹œİ\
+function eyeRatio(points, a, b, c, d, e, f) {
+  const distance = (p, q) => Math.hypot(points[p].x - points[q].x, points[p].y - points[q].y);
+  const width = distance(a, b);
+  return width ? (distance(c, d) + distance(e, f)) / (2 * width) : 1;
+}
 
-NÈHØ]ÚßHHNÂˆ™XÛÙÛš][Û‹œİ\
+async function loadFaceModel() {
+  $('faceState').textContent = 'Descargando analizador facialâ€¦';
+  const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest');
+  const files = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm');
+  state.landmarker = await vision.FaceLandmarker.createFromOptions(files, {
+    baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU'},
+    runningMode: 'VIDEO', numFaces: 1, minFaceDetectionConfidence: .5, minTrackingConfidence: .5,
+  });
+  $('faceState').textContent = 'Analizador facial activo';
+}
 
-NÂˆİ]Kœ™XÛÙÛš][ÛˆH™XÛÙÛš][ÛÂˆ	
-	ÛZXÔİ]IÊK^ÛÛ[H	Ñ\ØİXÚ[™È
-ÚH[˜]™YØYÜˆÈYZ]JIÎÂˆHØ]Ú
-\œ›ÜŠHÂˆ	
-	ÛZXÔİ]IÊK^ÛÛ[H	Õ›Şˆ›È\ÜÛšX›IÎÂˆÛÛœÛÛKØ\›Š\œ›ÜŠNÂˆBŸB‚˜\Ş[˜È[˜İ[Ûˆİ\[Ûš]Üš[™Ê
-HÂˆØ]™J
-NÂˆ	
-	İÙ[ÛÛYIÊK˜Û\ÜÓ\İ˜Y
-	ÚY[‰ÊNÂˆ	
-	Û[Ûš]Ü‰ÊK˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂˆ	
-	Üİ]\Õ]IÊK^ÛÛ[H	Ò[šXÚX[™È[Ûš]Ü™[ÉÎÂˆİ]Kœ[›š[™ÈHYNÂˆİ]KœÜYXÚ\ØX›YH˜[ÙNÂˆYˆ
-İ]K˜Ø[Y\˜HOOHYJHÂˆHÂˆİ]KšY[Ôİ™X[HH]ØZ]˜]šYØ]Ü‹›YYXQ]šXÙ\Ë™Ù]\Ù\“YYXJİšY[ÎˆÙ˜XÚ[™Ó[ÙNˆ	İ\Ù\‰ËÚYˆÚYX[ˆKZYÚˆÚYX[ˆ_K]Y[Îˆ˜[Ù_JNÂˆ	
-	İšY[ÉÊKœÜ˜ÓØš™XİHİ]KšY[Ôİ™X[NÂˆ]ØZ]	
-	İšY[ÉÊKœ^J
-NÂˆ	
-	İšY[ÔXÙZÛ\‰ÊK˜Û\ÜÓ\İ˜Y
-	ÚY[‰ÊNÂˆ	
-	Üİ]\Õ]IÊK^ÛÛ[H	Ó[Ûš]Ü™[ÈXİ]›ÉÎÂˆ	
-	Üİ]\Ñİ	ÊK˜Û\ÜÓ\İ˜Y
-	ØXİ]™IÊNÂˆHÂˆ]ØZ]ØY˜XÙS[Ù[
+function analyzeFrame(now) {
+  if (!state.running) return;
+  if (state.landmarker && $('video').readyState >= 2 && now - state.lastFrame > 120) {
+    state.lastFrame = now;
+    try {
+      const result = state.landmarker.detectForVideo($('video'), now);
+      const points = result.faceLandmarks?.[0];
+      if (points?.length > 263) {
+        const left = eyeRatio(points, 33, 133, 160, 144, 158, 153);
+        const right = eyeRatio(points, 362, 263, 385, 380, 387, 373);
+        const ear = (left + right) / 2;
+        $('earValue').textContent = `EAR: ${ear.toFixed(2)}`;
+        $('faceState').textContent = ear < .23 ? 'Ojos cerrados' : 'Rostro detectado';
+        if (ear < .23) {
+          state.closedSince ||= now;
+          if (now - state.closedSince > 1800 && Date.now() - state.lastAlert > 15000) showAlert('AtenciÃ³n: mantÃ©n los ojos abiertos y detente en un lugar seguro si sientes sueÃ±o.', 'critical');
+        } else state.closedSince = 0;
+        const mouthWidth = Math.hypot(points[308].x - points[78].x, points[308].y - points[78].y);
+        const mouthOpen = mouthWidth ? Math.hypot(points[13].x - points[14].x, points[13].y - points[14].y) / mouthWidth : 0;
+        if (mouthOpen > .68) {
+          state.yawnSince ||= now;
+          if (now - state.yawnSince > 1400 && Date.now() - state.lastAlert > 15000) showAlert('Posible bostezo detectado. Haz una pausa si notas cansancio.', 'caution');
+        } else state.yawnSince = 0;
+      } else {
+        $('faceState').textContent = 'AcÃ©rcate y centra el rostro';
+        $('earValue').textContent = 'EAR: â€”';
+      }
+    } catch (error) {
+      $('faceState').textContent = 'No se pudo analizar el cuadro';
+      console.warn(error);
+    }
+  }
+  state.raf = requestAnimationFrame(analyzeFrame);
+}
 
-NÂˆ[˜[^™Qœ˜[YJ\™›Ü›X[˜ÙK››İÊ
-JNÂˆHØ]Ú
-\œ›ÜŠHÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ğ[˜[^˜YÜˆ›È\ØØ\™ØYÎÈ™]š\ØHHÛÛ™^pìÛ‰ÎÂˆÙÑ]™[
-	Ó›ÈÙHYÈ\ØØ\™Ø\ˆ[[˜[^˜YÜˆ˜XÚX[‰ÊNÂˆÛÛœÛÛK™\œ›ÜŠ\œ›ÜŠNÂˆBˆHØ]Ú
-\œ›ÜŠHÂˆ	
-	Üİ]\Õ]IÊK^ÛÛ[H	Ğğè[X\˜H›È\ÜÛšX›IÎÂˆ	
-	Üİ]\Õ^	ÊK^ÛÛ[H	Ô™]š\ØHÜÈ\›Z\ÛÜÈ[˜]™YØYÜˆHÜÈZ\İ\ÈHš]˜XÚYY[\ÜÜÚ]]›Ë‰ÎÂˆÙÑ]™[
-	Ó›ÈÙHYÈXœš\ˆHğè[X\˜K‰ÊNÂˆBˆH[ÙHÂˆ	
-	Üİ]\Õ]IÊK^ÛÛ[H	Ó[ÙÈÚ[ˆğè[X\˜IÎÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ğ[°è[\Ú\È˜XÚX[\ØXİ]˜YÉÎÂˆ	
-	Üİ]\Õ^	ÊK^ÛÛ[H	Ñ[[Ûš]Ü™[È˜XÚX[›È[˜Ú[Û˜HÜœ]YH›È]]Üš^˜\İHHğè[X\˜K‰ÎÂˆBˆYˆ
-İ]K›ZXÜ›ÜÛ™HOOHYJHİ\ÜYXÚ™XÛÙÛš][ÛŠ
-NÂˆ[ÙH	
-	ÛZXÔİ]IÊK^ÛÛ[H	Ñ\ØXİ]˜YÉÎÂˆİ\ØØ][ÛŠ
-NÂŸB‚™[˜İ[Ûˆİ\ØØ][ÛŠ
-HÂˆYˆ
-[˜]šYØ]Ü‹™Ù[ÛØØ][ÛŠHÈ	
-	ÛØØ][Û”İ]IÊK^ÛÛ[H	Ó›È\ÜÛšX›IÎÈ™]\›ÈBˆ	
-	ÛØØ][Û”İ]IÊK^ÛÛ[H	Ğ\ØØ[™ø )‰ÎÂˆİ]KØ]Ú\ˆH˜]šYØ]Ü‹™Ù[ÛØØ][Û‹Ø]ÚÜÚ][ÛŠÜÈOˆÂˆÛÛœİÛ]]YKÛ™Ú]YKXØİ\˜XŞ_HHÜË˜ÛÛÜ™ÎÂˆ	
-	ÛØØ][Û”İ]IÊK^ÛÛ[H	Û]]YKÑš^Y
-J_K	ÛÛ™Ú]YKÑš^Y
-J_H
-0¬IÓX]œ›İ[™
-XØİ\˜XŞJ_HJXÂˆÛÛœİ[šÈH	
-	ÛX\[šÉÊNÂˆ[šËš™YˆHÎ‹ËÛX\Ë™ÛÛÙÛK˜ÛÛKÏÜOIÛ]]Y_K	ÛÛ™Ú]Y_XÂˆ[šË˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂˆK\œ›ÜˆOˆÂˆ	
-	ÛØØ][Û”İ]IÊK^ÛÛ[H\œ›Ü‹˜ÛÙHOOHHÈ	Ô\›Z\ÛÈ[™YØYÉÈˆ	ÔÚ[ˆÙpìX[ÔÉÎÂˆKÙ[˜X›RYÚXØİ\˜XŞNˆYKX^[][PYÙNˆL[Y[İ]ˆMLJNÂŸB‚™[˜İ[Ûˆ™\]Y\İ[
+function startSpeechRecognition() {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech || state.microphone !== true) {
+    $('micState').textContent = state.microphone ? 'Voz no compatible' : 'Desactivado';
+    return;
+  }
+  try {
+    const recognition = new Speech();
+    recognition.lang = 'es-PE';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onresult = event => {
+      const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
+      if (/\b(auxilio|ayuda|socorro)\b/.test(text) && Date.now() - state.lastAlert > 15000) {
+        showAlert('Se detectÃ³ una posible solicitud de auxilio. Confirma la situaciÃ³n y pide apoyo.', 'critical');
+      }
+    };
+    recognition.onerror = event => {
+      $('micState').textContent = `Voz: ${event.error}`;
+      if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) state.speechDisabled = true;
+    };
+    recognition.onend = () => { if (state.running && !state.speechDisabled) { try { recognition.start(); } catch {} } };
+    recognition.start();
+    state.recognition = recognition;
+    $('micState').textContent = 'Escuchando (si el navegador lo admite)';
+  } catch (error) {
+    $('micState').textContent = 'Voz no disponible';
+    console.warn(error);
+  }
+}
 
-HÂˆÛÛœİÛ™HH	
-	ØÛÛXİÛ™IÊK˜[YKš[J
-NÂˆÛÛœİ˜[YHH	
-	Ùš]™\“˜[YIÊK˜[YKš[J
-H	ĞÛÛ™XİÜ‰ÎÂˆÛÛœİÜÕ^H	
-	ÛØØ][Û”İ]IÊK^ÛÛ[ÂˆÛÛœİ\›H	
-	ÛX\[šÉÊKš™YÂˆÛÛœİY\ÜØYÙHH[˜ÛÙUT’PÛÛ\Û™[
-ÔÒSUSPÔ“ÈšYÒPMWH	Û˜[Y_HÛÛXÚ]H\Ş[ËˆXšXØXÚpìÛˆ	İ\›	‰ˆ\›OOHØØ][Û‹š™YˆÈ\›ˆÜÕ^X
-NÂˆÙÑ]™[
-	ÔÛÛXÚ]YX[X[H\Ş[È™\\˜YNÈÛÛ™š\›XH[\ÈH[šX\‹‰ÊNÂˆYˆ
-Û™JHÂˆÛÛœİÛ\Õ\›HÛ\Î‰ÜÛ™Kœ™\XÙJÖ×Š×KÙË	ÉÊ_OØ›ÙOIÛY\ÜØYÙ_XÂˆÚ[™İË›ØØ][Û‹š™YˆHÛ\Õ\›ÂˆH[ÙHÂˆÚİĞ[\
-	ĞYÜ™YØH[ˆÛÛXİÈH\Ş[È\˜H™\\˜\ˆ[ˆÓTË‰Ë	ØØ]][Û‰ÊNÂˆBŸB‚™[˜İ[ÛˆØ[ÛÛXİ
+async function startMonitoring() {
+  save();
+  $('welcome').classList.add('hidden');
+  $('monitor').classList.remove('hidden');
+  $('statusTitle').textContent = 'Iniciando monitoreo';
+  state.running = true;
+  state.speechDisabled = false;
+  if (state.camera === true) {
+    try {
+      state.videoStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}, audio: false});
+      $('video').srcObject = state.videoStream;
+      await $('video').play();
+      $('videoPlaceholder').classList.add('hidden');
+      $('statusTitle').textContent = 'Monitoreo activo';
+      $('statusDot').classList.add('active');
+      try {
+        await loadFaceModel();
+        analyzeFrame(performance.now());
+      } catch (error) {
+        $('faceState').textContent = 'Analizador no descargado; revisa la conexiÃ³n';
+        logEvent('No se pudo descargar el analizador facial.');
+        console.error(error);
+      }
+    } catch (error) {
+      $('statusTitle').textContent = 'CÃ¡mara no disponible';
+      $('statusText').textContent = 'Revisa los permisos del navegador y los ajustes de privacidad del dispositivo.';
+      logEvent('No se pudo abrir la cÃ¡mara.');
+    }
+  } else {
+    $('statusTitle').textContent = 'Modo sin cÃ¡mara';
+    $('faceState').textContent = 'AnÃ¡lisis facial desactivado';
+    $('statusText').textContent = 'El monitoreo facial no funciona porque no autorizaste la cÃ¡mara.';
+  }
+  if (state.microphone === true) startSpeechRecognition();
+  else $('micState').textContent = 'Desactivado';
+  startLocation();
+}
 
-HÂˆÛÛœİÛ™HH	
-	ØÛÛXİÛ™IÊK˜[YKš[J
-NÂˆYˆ
-\Û™JHÈÚİĞ[\
-	ĞYÜ™YØH[ˆÛÛXİÈH\Ş[È[\ÈH[X\‹‰Ë	ØØ]][Û‰ÊNÈ™]\›ÈBˆÙÑ]™[
-	ÔÙHXœšpìÈ[X\˜ØYÜˆ\˜H]YHÛÛ™š\›Y\ÈH[XYH[ÛÛXİË‰ÊNÂˆÚ[™İË›ØØ][Û‹š™YˆH[‰ÜÛ™Kœ™\XÙJÖ×Š×KÙË	ÉÊ_XÂŸB‚™[˜İ[ÛˆİÜ[Ûš]Üš[™Ê
-HÂˆİ]Kœ[›š[™ÈH˜[ÙNÂˆØ[˜Ù[[š[X][Û‘œ˜[YJİ]Kœ˜YŠNÂˆYˆ
-İ]KØ]Ú\ˆOOH[
-H˜]šYØ]Ü‹™Ù[ÛØØ][ÛË˜ÛX\•Ø]Ú
-İ]KØ]Ú\ŠNÂˆİ]KØ]Ú\ˆH[ÂˆYˆ
-İ]Kœ™XÛÙÛš][ÛŠHÈİ]Kœ™XÛÙÛš][Û‹›Û™[™H[ÈHÈİ]Kœ™XÛÙÛš][Û‹œİÜ
+function startLocation() {
+  if (!navigator.geolocation) { $('locationState').textContent = 'No disponible'; return; }
+  $('locationState').textContent = 'Buscandoâ€¦';
+  state.watcher = navigator.geolocation.watchPosition(pos => {
+    const {latitude, longitude, accuracy} = pos.coords;
+    $('locationState').textContent = `${latitude.toFixed(5)}, ${longitude.toFixed(5)} (Â±${Math.round(accuracy)} m)`;
+    const link = $('mapLink');
+    link.href = `https://maps.google.com/?q=${latitude},${longitude}`;
+    link.classList.remove('hidden');
+  }, error => {
+    $('locationState').textContent = error.code === 1 ? 'Permiso denegado' : 'Sin seÃ±al GPS';
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000});
+}
 
-NÈHØ]ÚßHBˆİ]Kœ™XÛÙÛš][ÛˆH[Âˆİ]KšY[Ôİ™X[OË™Ù]˜XÚÜÊ
-K™›Ü‘XXÚ
-OˆœİÜ
+function requestHelp() {
+  const phone = $('contactPhone').value.trim();
+  const name = $('driverName').value.trim() || 'Conductor';
+  const posText = $('locationState').textContent;
+  const url = $('mapLink').href;
+  const message = encodeURIComponent(`[SIMULACRO VigIA4I] ${name} solicita apoyo. UbicaciÃ³n: ${url && url !== location.href ? url : posText}`);
+  logEvent('Solicitud manual de apoyo preparada; confirma antes de enviar.');
+  if (phone) {
+    const smsUrl = `sms:${phone.replace(/[^+\d]/g, '')}?body=${message}`;
+    window.location.href = smsUrl;
+  } else {
+    showAlert('Agrega un contacto de apoyo para preparar un SMS.', 'caution');
+  }
+}
 
-JNÂˆİ]K›ZXÔİ™X[OË™Ù]˜XÚÜÊ
-K™›Ü‘XXÚ
-OˆœİÜ
+function callContact() {
+  const phone = $('contactPhone').value.trim();
+  if (!phone) { showAlert('Agrega un contacto de apoyo antes de llamar.', 'caution'); return; }
+  logEvent('Se abriÃ³ el marcador para que confirmes la llamada al contacto.');
+  window.location.href = `tel:${phone.replace(/[^+\d]/g, '')}`;
+}
 
-JNÂˆİ]KšY[Ôİ™X[HHİ]K›ZXÔİ™X[HH[Âˆİ]K›[™X\šÙ\Ë˜ÛÜÙJ
-NÂˆİ]K›[™X\šÙ\ˆH[Âˆ	
-	İšY[ÉÊKœÜ˜ÓØš™XİH[Âˆ	
-	İšY[ÔXÙZÛ\‰ÊK˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂˆ	
-	Û[Ûš]Ü‰ÊK˜Û\ÜÓ\İ˜Y
-	ÚY[‰ÊNÂˆ	
-	İÙ[ÛÛYIÊK˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂˆ	
-	Üİ]\Ñİ	ÊK˜Û\ÜÓ˜[YHH	Üİ]\ËYİ	ÎÂˆ	
-	Ø[\›Ş	ÊK˜Û\ÜÓ\İ˜Y
-	ÚY[‰ÊNÂˆ	
-	Üİ]\Õ]IÊK^ÛÛ[H	Ñ\Ü\˜[™Èğè[X\˜IÎÂˆ	
-	Ù˜XÙTİ]IÊK^ÛÛ[H	Ğ[°è[\Ú\È˜XÚX[›È[šXÚXYÉÎÂˆ	
-	ÙX\•˜[YIÊK^ÛÛ[H	ÑPTˆ8 %	ÎÂŸB‚‰
-	Ø[İÔÙ[œÛÜœĞ‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉË]]Üš^™TÙ[œÛÜœÊNÂ‰
-	Ù[TÙ[œÛÜœĞ‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉËÚÚ\Ù[œÛÜœÊNÂ‰
-	Üİ\‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉËİ\[Ûš]Üš[™ÊNÂ‰
-	Ü\›Z\ÜÚ[ÛœĞ‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉË
+function stopMonitoring() {
+  state.running = false;
+  cancelAnimationFrame(state.raf);
+  if (state.watcher !== null) navigator.geolocation?.clearWatch(state.watcher);
+  state.watcher = null;
+  if (state.recognition) { state.recognition.onend = null; try { state.recognition.stop(); } catch {} }
+  state.recognition = null;
+  state.videoStream?.getTracks().forEach(t => t.stop());
+  state.micStream?.getTracks().forEach(t => t.stop());
+  state.videoStream = state.micStream = null;
+  state.landmarker?.close();
+  state.landmarker = null;
+  $('video').srcObject = null;
+  $('videoPlaceholder').classList.remove('hidden');
+  $('monitor').classList.add('hidden');
+  $('welcome').classList.remove('hidden');
+  $('statusDot').className = 'status-dot';
+  $('alertBox').classList.add('hidden');
+  $('statusTitle').textContent = 'Esperando cÃ¡mara';
+  $('faceState').textContent = 'AnÃ¡lisis facial no iniciado';
+  $('earValue').textContent = 'EAR: â€”';
+}
 
-HOˆ	
-	Ü\›Z\ÜÚ[Û‘X[ÙÉÊKœÚİÓ[Ù[
+$('allowSensorsBtn').addEventListener('click', authorizeSensors);
+$('denySensorsBtn').addEventListener('click', skipSensors);
+$('startBtn').addEventListener('click', startMonitoring);
+$('permissionsBtn').addEventListener('click', () => $('permissionDialog').showModal());
+$('helpBtn').addEventListener('click', requestHelp);
+$('callBtn').addEventListener('click', callContact);
+$('stopBtn').addEventListener('click', stopMonitoring);
+$('driverName').addEventListener('change', save);
+$('contactPhone').addEventListener('change', save);
 
-JNÂ‰
-	Ú[‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉË™\]Y\İ[
-NÂ‰
-	ØØ[‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉËØ[ÛÛXİ
-NÂ‰
-	ÜİÜ‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉËİÜ[Ûš]Üš[™ÊNÂ‰
-	Ùš]™\“˜[YIÊK˜Y]™[\İ[™\Š	ØÚ[™ÙIËØ]™JNÂ‰
-	ØÛÛXİÛ™IÊK˜Y]™[\İ[™\Š	ØÚ[™ÙIËØ]™JNÂ‚›][œİ[›Û\ÂÚ[™İË˜Y]™[\İ[™\Š	Ø™Y›Ü™Z[œİ[›Û\	Ë]™[OˆÂˆ]™[œ™]™[Y˜][
-
-NÈ[œİ[›Û\H]™[È	
-	Ú[œİ[‰ÊK˜Û\ÜÓ\İœ™[[İ™J	ÚY[‰ÊNÂŸJNÂ‰
-	Ú[œİ[‰ÊK˜Y]™[\İ[™\Š	ØÛXÚÉË\Ş[˜È
-
-HOˆÂˆYˆ
-Z[œİ[›Û\
-H™]\›Âˆ[œİ[›Û\œ›Û\
-
-NÈ]ØZ][œİ[›Û\\Ù\ÚÚXÙNÈ[œİ[›Û\H[È	
-	Ú[œİ[‰ÊK˜Û\ÜÓ\İ˜Y
-	ÚY[‰ÊNÂŸJNÂšYˆ
-	ÜÙ\šXÙUÛÜšÙ\‰È[ˆ˜]šYØ]Üˆ	‰ˆØØ][Û‹œ›İØÛÛœİ\ÕÚ]
-	Ú	ÊJHÂˆ˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹œ™YÚ\İ\Š	Ë‹ÜİËšœÉÊK˜Ø]Ú
-\œ›ÜˆOˆÛÛœÛÛKØ\›Š	Ó›ÈÙH™YÚ\İ°ìÈ[[ÙÈÙ™›[™N‰Ë\œ›ÜŠJNÂŸBœİ\Ü\Ú
-
-NÂ
+let installPrompt;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault(); installPrompt = event; $('installBtn').classList.remove('hidden');
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('installBtn').classList.add('hidden');
+});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('No se registrÃ³ el modo offline:', error));
+}
+startSplash();
